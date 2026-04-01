@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lecture 19 — Duality & Convex Optimization</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #2a2a3a;
+    --accent: #7c6af7;
+    --accent2: #f7a26a;
+    --accent3: #6af7c8;
+    --accent4: #f76a6a;
+    --text: #e8e8f0;
+    --muted: #888899;
+    --glow: rgba(124,106,247,0.18);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,247,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,247,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* HEADER */
+  header { padding: 64px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 48px; }
+  .lecture-tag { font-family:'Syne',sans-serif; font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--accent); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+  .lecture-tag::before { content:''; display:inline-block; width:24px; height:1px; background:var(--accent); }
+  h1 { font-family:'DM Serif Display',serif; font-size:clamp(36px,5vw,60px); line-height:1.1; color:#fff; letter-spacing:-1px; }
+  h1 em { font-style:italic; color:var(--accent); }
+  .subtitle { font-family:'Syne',sans-serif; color:var(--muted); font-size:13px; margin-top:12px; letter-spacing:0.5px; }
+
+  /* NAV */
+  .nav-pills { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:48px; }
+  .pill { padding:6px 16px; border-radius:100px; border:1px solid var(--border); font-family:'Syne',sans-serif; font-size:11px; letter-spacing:1px; text-transform:uppercase; cursor:pointer; transition:all 0.2s; background:transparent; color:var(--muted); text-decoration:none; display:inline-block; }
+  .pill:hover,.pill.active { background:var(--accent); border-color:var(--accent); color:#fff; box-shadow:0 0 16px rgba(124,106,247,0.4); }
+
+  /* SECTIONS */
+  section { margin-bottom:72px; scroll-margin-top:20px; }
+  .section-header { display:flex; align-items:center; gap:16px; margin-bottom:28px; }
+  .section-num { font-family:'Syne',sans-serif; font-size:11px; font-weight:800; color:var(--accent); letter-spacing:2px; }
+  h2 { font-family:'DM Serif Display',serif; font-size:clamp(22px,3vw,32px); color:#fff; letter-spacing:-0.5px; }
+  .section-line { flex:1; height:1px; background:var(--border); }
+
+  /* CONCEPT CARD */
+  .concept-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px 28px; margin-bottom:20px; position:relative; overflow:hidden; }
+  .concept-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--accent); border-radius:3px 0 0 3px; }
+  .concept-card.orange::before { background:var(--accent2); }
+  .concept-card.green::before  { background:var(--accent3); }
+  .concept-card.red::before    { background:var(--accent4); }
+  .card-label { font-family:'Syne',sans-serif; font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); margin-bottom:8px; font-weight:700; }
+  .concept-card.orange .card-label { color:var(--accent2); }
+  .concept-card.green  .card-label { color:var(--accent3); }
+  .concept-card.red    .card-label { color:var(--accent4); }
+  .card-title { font-family:'DM Serif Display',serif; font-size:20px; color:#fff; margin-bottom:10px; }
+  .card-body { color:var(--muted); line-height:1.8; font-size:13px; }
+  .card-body strong { color:var(--text); }
+
+  /* MATH */
+  .math-block { background:#0d0d14; border:1px solid var(--border); border-radius:8px; padding:16px 20px; margin:14px 0; font-family:'DM Mono',monospace; font-size:13px; color:var(--accent3); letter-spacing:0.3px; overflow-x:auto; white-space:pre; line-height:1.9; }
+  .math-block .comment { color:#444460; }
+  .math-block .hi  { color:var(--accent2); }
+  .math-block .bl  { color:#7ab4f7; }
+  .math-block .gr  { color:var(--accent3); }
+  .math-block .yl  { color:#f7e26a; }
+  .math-block .rd  { color:var(--accent4); }
+
+  /* TWO/THREE-COL */
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .three-col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; }
+  @media(max-width:700px){ .two-col,.three-col { grid-template-columns:1fr; } }
+
+  /* WIDGET */
+  .widget { background:var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-bottom:20px; }
+  .widget-header { padding:14px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .widget-title { font-family:'Syne',sans-serif; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); font-weight:700; }
+  .widget-body { padding:20px; }
+  canvas { display:block; border-radius:8px; width:100%; }
+
+  /* CONTROLS */
+  .controls { display:flex; gap:16px; flex-wrap:wrap; margin-top:16px; align-items:center; }
+  .ctrl-group { display:flex; flex-direction:column; gap:4px; }
+  .ctrl-label { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); font-family:'Syne',sans-serif; }
+  input[type=range] { -webkit-appearance:none; background:var(--border); height:4px; border-radius:2px; outline:none; width:140px; cursor:pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:14px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px rgba(124,106,247,0.5); cursor:pointer; }
+  .val-display { font-size:11px; color:var(--accent); font-family:'DM Mono',monospace; min-width:44px; }
+  .ctrl-row { display:flex; align-items:center; gap:8px; }
+
+  /* TOGGLE */
+  .toggle-btn { padding:7px 16px; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:var(--muted); font-family:'Syne',sans-serif; font-size:10px; letter-spacing:1px; text-transform:uppercase; cursor:pointer; transition:all 0.2s; font-weight:700; }
+  .toggle-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .toggle-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+  /* CHIPS */
+  .info-row { display:flex; gap:12px; flex-wrap:wrap; margin-top:12px; }
+  .info-chip { padding:6px 14px; border-radius:6px; font-size:11px; font-family:'DM Mono',monospace; }
+  .chip-purple { background:rgba(124,106,247,0.15); color:var(--accent);  border:1px solid rgba(124,106,247,0.30); }
+  .chip-orange { background:rgba(247,162,106,0.12); color:var(--accent2); border:1px solid rgba(247,162,106,0.25); }
+  .chip-green  { background:rgba(106,247,200,0.10); color:var(--accent3); border:1px solid rgba(106,247,200,0.20); }
+  .chip-red    { background:rgba(247,106,106,0.12); color:var(--accent4); border:1px solid rgba(247,106,106,0.25); }
+  .chip-dim    { background:rgba(255,255,255,0.04); color:var(--muted);   border:1px solid var(--border); }
+
+  /* LEGEND */
+  .legend { display:flex; gap:20px; flex-wrap:wrap; margin-top:10px; }
+  .legend-item { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); font-family:'Syne',sans-serif; }
+  .legend-dot  { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+  .legend-rect { width:18px; height:10px; border-radius:2px; flex-shrink:0; }
+  .legend-line { width:20px; height:2px; flex-shrink:0; border-radius:1px; }
+
+  /* CALLOUT */
+  .callout { border:1px solid rgba(124,106,247,0.3); background:rgba(124,106,247,0.07); border-radius:10px; padding:18px 22px; margin:20px 0; font-size:13px; color:var(--muted); line-height:1.8; }
+  .callout strong { color:var(--accent); }
+  .callout.orange { border-color:rgba(247,162,106,0.3); background:rgba(247,162,106,0.07); }
+  .callout.orange strong { color:var(--accent2); }
+  .callout.green  { border-color:rgba(106,247,200,0.25); background:rgba(106,247,200,0.06); }
+  .callout.green  strong { color:var(--accent3); }
+  .callout.red    { border-color:rgba(247,106,106,0.3); background:rgba(247,106,106,0.07); }
+  .callout.red    strong { color:var(--accent4); }
+
+  /* STEPS */
+  .steps { display:flex; flex-direction:column; gap:2px; }
+  .step { display:flex; gap:16px; align-items:flex-start; padding:16px 0; border-bottom:1px solid var(--border); }
+  .step:last-child { border-bottom:none; }
+  .step-num { font-family:'Syne',sans-serif; font-weight:800; font-size:20px; color:var(--accent); min-width:32px; line-height:1; margin-top:2px; }
+  .step-content h4 { font-family:'DM Serif Display',serif; font-size:16px; color:#fff; margin-bottom:4px; }
+  .step-content p  { font-size:12px; color:var(--muted); line-height:1.7; }
+
+  /* TABLE */
+  .cond-table { width:100%; border-collapse:collapse; margin:14px 0; font-size:12px; }
+  .cond-table th { background:var(--surface); color:var(--muted); padding:9px 14px; text-align:left; font-family:'Syne',sans-serif; font-size:9px; letter-spacing:1.5px; text-transform:uppercase; border-bottom:1px solid var(--border); }
+  .cond-table td { padding:9px 14px; border-bottom:1px solid rgba(42,42,58,0.6); color:var(--muted); font-size:12px; vertical-align:top; }
+  .cond-table td:first-child { color:var(--accent3); font-weight:500; white-space:nowrap; }
+  .cond-table tr:last-child td { border-bottom:none; }
+
+  /* SUMMARY */
+  .summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; }
+  .summary-tile { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:20px; text-align:center; transition:all 0.2s; }
+  .summary-tile:hover { border-color:var(--accent); transform:translateY(-2px); }
+  .tile-icon { font-family:'DM Serif Display',serif; font-size:26px; color:var(--border); margin-bottom:10px; }
+  .tile-title { font-family:'DM Serif Display',serif; font-size:16px; color:#fff; margin-bottom:6px; }
+  .tile-desc  { font-size:11px; color:var(--muted); line-height:1.6; }
+
+  /* DUALITY GAP BAR */
+  .gap-bar-wrap { background:#0d0d14; border:1px solid var(--border); border-radius:8px; padding:20px; margin:14px 0; }
+  .gap-bar { height:28px; border-radius:4px; display:flex; align-items:center; overflow:hidden; margin:8px 0; position:relative; }
+  .gap-seg { height:100%; display:flex; align-items:center; justify-content:center; font-family:'DM Mono',monospace; font-size:10px; font-weight:500; transition:width 0.3s; white-space:nowrap; padding:0 6px; }
+  .gap-bar-label { font-family:'Syne',sans-serif; font-size:9px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+
+  .sep { height:1px; background:var(--border); margin:32px 0; }
+  footer { border-top:1px solid var(--border); padding:32px 0; text-align:center; font-size:11px; color:#33334a; font-family:'Syne',sans-serif; letter-spacing:1.5px; text-transform:uppercase; margin-top:60px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="lecture-tag">Lecture 19 — 11 March 2026</div>
+  <h1>Duality &<br><em>Convex Optimization</em></h1>
+  <div class="subtitle">Dual Function · Weak & Strong Duality · Duality Gap · Constraint Qualifications · Slater's Condition</div>
+</header>
+
+<nav class="nav-pills">
+  <a class="pill active" href="#s1">Convex Problems</a>
+  <a class="pill" href="#s2">Dual Function</a>
+  <a class="pill" href="#s3">Weak Duality</a>
+  <a class="pill" href="#s4">Strong Duality</a>
+  <a class="pill" href="#s5">Constraint Quals</a>
+  <a class="pill" href="#s6">Primal-Dual Thm</a>
+  <a class="pill" href="#s7">Playground</a>
+</nav>
+
+<!-- ===== 01 CONVEX OPTIMIZATION ===== -->
+<section id="s1">
+  <div class="section-header">
+    <span class="section-num">01</span>
+    <h2>Convex Optimization Problems</h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="concept-card">
+    <div class="card-label">Problem Setup</div>
+    <div class="card-title">The General Constrained Problem</div>
+    <div class="card-body">The primal problem we've been studying throughout Lectures 17–19:</div>
+    <div class="math-block">min  <span class="hi">f(x)</span>
+s.t. <span class="bl">hᵢ(x) = 0</span>,  i = 1,…,m   <span class="comment">// equality constraints</span>
+     <span class="gr">gⱼ(x) ≤ 0</span>,  j = 1,…,p   <span class="comment">// inequality constraints</span>
+     <span class="comment">// x ∈ C  (feasible set)</span></div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="concept-card green">
+        <div class="card-label">Convex Problem — Definition</div>
+        <div class="card-title">When is it Convex?</div>
+        <div class="card-body">
+          The problem is <strong>convex</strong> when:<br><br>
+          • <strong>C</strong> is a convex set<br>
+          • <strong>f</strong> is a convex function<br>
+          • Each <strong>hᵢ</strong> is a linear (affine) function<br>
+          • Each <strong>gⱼ</strong> is a convex function
+        </div>
+        <div class="math-block" style="font-size:12px;"><span class="comment">// Convexity conditions:</span>
+C convex set
+<span class="hi">f</span> convex: f(θx+(1-θ)y) ≤ θf(x)+(1-θ)f(y)
+<span class="bl">hᵢ</span> affine: hᵢ(x) = aᵢᵀx - bᵢ
+<span class="gr">gⱼ</span> convex: ∇²gⱼ(x) ⪰ 0</div>
+      </div>
+    </div>
+    <div>
+      <div class="concept-card green">
+        <div class="card-label">Key Property</div>
+        <div class="card-title">KKT ⟺ Global Optimum</div>
+        <div class="card-body">
+          For convex problems, <strong>every KKT point is a global minimum</strong>. The local-global distinction collapses.<br><br>
+          Moreover, the Lagrangian minimization sub-problem:
+        </div>
+        <div class="math-block" style="font-size:12px;"><span class="comment">// For fixed λ, μ ≥ 0:</span>
+min <span class="hi">L(x, λ, μ)</span> = f(x) + λᵀh(x) + μᵀg(x)
+<span class="comment">// ...is also a convex problem!</span>
+<span class="comment">// (sum of convex functions)</span></div>
+        <div class="card-body" style="margin-top:8px;">This sub-problem is <strong>simpler</strong> — unconstrained, globally solvable.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="widget">
+    <div class="widget-header">
+      <span class="widget-title">Interactive — Convex vs Non-Convex Feasible Set & Objective</span>
+      <span style="font-size:10px;color:var(--muted);font-family:'Syne',sans-serif;">toggle modes</span>
+    </div>
+    <div class="widget-body">
+      <canvas id="convexCanvas" height="300"></canvas>
+      <div class="controls">
+        <div class="ctrl-group">
+          <div class="ctrl-label">Mode</div>
+          <div class="ctrl-row">
+            <button class="toggle-btn active" id="cvxToggle" onclick="toggleConvex()">Convex</button>
+          </div>
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">Objective center X</div>
+          <div class="ctrl-row"><input type="range" id="cvxCx" min="-120" max="120" value="60" step="2"><span class="val-display" id="cvxCxV">60</span></div>
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">Objective center Y</div>
+          <div class="ctrl-row"><input type="range" id="cvxCy" min="-100" max="100" value="40" step="2"><span class="val-display" id="cvxCyV">40</span></div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-chip chip-green" id="cvxStatus">Convex — unique global minimum</div>
+        <div class="info-chip chip-dim"   id="cvxKKT">KKT ⟺ global min</div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-rect" style="background:rgba(106,247,200,0.12);border:1px solid rgba(106,247,200,0.3);"></div>Feasible set C</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent4);"></div>x* (minimum)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent2);"></div>Local (non-global) min</div>
+      </div>
+      <div class="callout green" style="margin-top:14px;">
+        <strong>Convex problems:</strong> Every local minimum is a global minimum. The feasible set has no "holes" or disconnected regions. If a KKT point exists, it's the global answer — no need to compare multiple candidates.
+      </div>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+  <div class="section-header" style="margin-bottom:20px;">
+    <span class="section-num" style="color:var(--accent2)">—</span>
+    <h2 style="font-size:20px;">Solving Approach for Convex Problems</h2>
+  </div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">(a)</div>
+      <div class="step-content">
+        <h4>For an arbitrary fixed (λ, μ ≥ 0), solve the Lagrangian sub-problem</h4>
+        <p>min L(x,λ,μ) = f(x) + λᵀh(x) + μᵀg(x) — this is a convex unconstrained problem. Let x(λ,μ) be the solution. This gives the <em>dual function</em> q(λ,μ) = L(x(λ,μ),λ,μ).</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">(b)</div>
+      <div class="step-content">
+        <h4>Solve the stationarity system for candidates</h4>
+        <p>Solve ∇ₓL = 0, h(x) = 0 for unknowns x and λ. These are candidates for x* and λ*. At the optimum, the sub-problem solution x(λ*,μ*) must equal x*.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">(c)</div>
+      <div class="step-content">
+        <h4>Filter by μ* ≥ 0 and complementary slackness</h4>
+        <p>Keep only candidates with μⱼ* ≥ 0. For convex problems, <strong>all remaining candidates are global optima</strong> — no further comparison needed. The convexity guarantee replaces the need to check local vs global.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 02 DUAL FUNCTION ===== -->
+<section id="s2">
+  <div class="section-header">
+    <span class="section-num">02</span>
+    <h2>The Dual Function</h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="concept-card orange">
+    <div class="card-label">Definition</div>
+    <div class="card-title">Dual Function q(λ, μ)</div>
+    <div class="card-body">The dual function is the <em>pointwise infimum</em> of the Lagrangian over all x:</div>
+    <div class="math-block"><span class="hi">q(λ, μ)</span> = inf<sub>x ∈ C</sub> <span class="gr">L(x, λ, μ)</span>
+           = inf<sub>x ∈ C</sub> [ f(x) + <span class="bl">λᵀh(x)</span> + <span class="gr">μᵀg(x)</span> ]
+
+<span class="comment">// Key property:</span>
+q is a <span class="hi">concave</span> function of (λ, μ)
+<span class="comment">// (infimum of affine functions is always concave)</span></div>
+  </div>
+
+  <div class="two-col">
+    <div class="callout orange">
+      <strong>Why concave?</strong> For any fixed x, L(x,λ,μ) is <em>affine</em> (linear) in (λ,μ). The infimum over x of a family of affine functions is always concave — no matter what f, h, g are. This holds even for non-convex primal problems.
+    </div>
+    <div>
+      <div class="concept-card orange">
+        <div class="card-label">Dual Problem</div>
+        <div class="card-title">Maximize q(λ, μ)</div>
+        <div class="card-body">The dual problem maximizes the dual function:</div>
+        <div class="math-block" style="font-size:12.5px;">max   <span class="hi">q(λ, μ)</span>
+s.t.  <span class="gr">μ ≥ 0</span>   <span class="comment">// λ is free</span>
+
+<span class="comment">// This is a CONVEX optimization problem</span>
+<span class="comment">// (maximizing a concave function)</span>
+<span class="comment">// regardless of the primal's convexity!</span></div>
+        <div class="card-body" style="margin-top:8px;">The original min f(x) is the <strong>primal</strong>; the max q(λ,μ) is the <strong>dual</strong>.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="widget">
+    <div class="widget-header">
+      <span class="widget-title">Interactive — Dual Function: q(μ) = inf_x L(x, μ) — 1D Example</span>
+    </div>
+    <div class="widget-body">
+      <canvas id="dualFnCanvas" height="320"></canvas>
+      <div class="controls">
+        <div class="ctrl-group">
+          <div class="ctrl-label">Dual variable μ</div>
+          <div class="ctrl-row"><input type="range" id="dfMu" min="-1" max="5" value="2" step="0.05"><span class="val-display" id="dfMuV">2.00</span></div>
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">Show</div>
+          <div class="ctrl-row">
+            <button class="toggle-btn active" id="dfShowL" onclick="dfToggle(this,'L')">L(x,μ)</button>
+            <button class="toggle-btn" id="dfShowQ" onclick="dfToggle(this,'Q')">q(μ) curve</button>
+          </div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-chip chip-orange" id="dfQval">q(μ) = —</div>
+        <div class="info-chip chip-green"  id="dfXopt">x*(μ) = —</div>
+        <div class="info-chip chip-dim"    id="dfPrimal">p* = —</div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-line" style="background:var(--accent2);"></div>L(x, μ) — Lagrangian</div>
+        <div class="legend-item"><div class="legend-line" style="background:#e8e8f0;"></div>f(x) — objective</div>
+        <div class="legend-item"><div class="legend-line" style="background:var(--accent3);"></div>g(x) ≤ 0 — constraint</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent2);"></div>inf_x L = q(μ)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent4);"></div>x* (primal solution)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 03 WEAK DUALITY ===== -->
+<section id="s3">
+  <div class="section-header">
+    <span class="section-num">03</span>
+    <h2>Weak Duality</h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="concept-card">
+    <div class="card-label">Theorem — Always Holds</div>
+    <div class="card-title">Weak Duality: q(λ*, μ*) ≤ p*</div>
+    <div class="card-body">
+      Let <strong>p*</strong> be the optimal value of the primal problem, and let <strong>(λ*, μ*)</strong> be a solution to the dual problem (with μ* ≥ 0). Then:
+    </div>
+    <div class="math-block"><span class="hi">q(λ*, μ*)</span> ≤ <span class="gr">p*</span>
+
+<span class="comment">// Equivalently: dual optimal ≤ primal optimal</span>
+<span class="comment">// The dual is always a LOWER BOUND on the primal</span></div>
+    <div class="card-body" style="margin-top:8px;">
+      This holds <strong>for any primal-dual feasible pair</strong> — no convexity or other conditions needed. The dual always provides a valid lower bound.
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="callout">
+        <strong>Why?</strong> For any primal-feasible x (h(x)=0, g(x)≤0) and dual-feasible (λ,μ≥0):<br><br>
+        q(λ,μ) = inf_x' L(x',λ,μ) ≤ L(x,λ,μ)<br>
+        = f(x) + λᵀh(x) + μᵀg(x)<br>
+        ≤ f(x)  [since h(x)=0, μᵀg(x)≤0]<br><br>
+        Taking inf over x: <strong>q(λ,μ) ≤ p*</strong>. ∎
+      </div>
+
+      <div class="concept-card">
+        <div class="card-label">Duality Gap</div>
+        <div class="card-title">Gap = p* − q(λ*,μ*)</div>
+        <div class="card-body">The <strong>duality gap</strong> measures how far the dual bound is from the primal optimum:</div>
+        <div class="math-block" style="font-size:12.5px;"><span class="rd">gap</span> = <span class="gr">p*</span> − <span class="hi">q(λ*, μ*)</span>
+
+gap ≥ 0     <span class="comment">// always (weak duality)</span>
+gap = 0     <span class="comment">// strong duality holds</span>
+gap > 0     <span class="comment">// duality gap exists</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="widget" style="margin:0;">
+        <div class="widget-header"><span class="widget-title">Duality Gap Visualizer</span></div>
+        <div class="widget-body">
+          <canvas id="gapCanvas" height="240"></canvas>
+          <div class="controls">
+            <div class="ctrl-group">
+              <div class="ctrl-label">Primal p*</div>
+              <div class="ctrl-row"><input type="range" id="gapP" min="1" max="8" value="5" step="0.1"><span class="val-display" id="gapPV">5.0</span></div>
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">Dual q*</div>
+              <div class="ctrl-row"><input type="range" id="gapQ" min="0" max="7" value="3" step="0.1"><span class="val-display" id="gapQV">3.0</span></div>
+            </div>
+          </div>
+          <div class="info-row">
+            <div class="info-chip chip-green"  id="gapChipP">p* = —</div>
+            <div class="info-chip chip-orange" id="gapChipQ">q* = —</div>
+            <div class="info-chip chip-red"    id="gapChipG">Gap = —</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 04 STRONG DUALITY ===== -->
+<section id="s4">
+  <div class="section-header">
+    <span class="section-num">04</span>
+    <h2>Strong Duality</h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="concept-card green">
+    <div class="card-label">Theorem — Under Constraint Qualifications</div>
+    <div class="card-title">Strong Duality: q(λ*, μ*) = p*</div>
+    <div class="card-body">
+      Under certain conditions called <strong>constraint qualifications</strong>, the duality gap closes completely:
+    </div>
+    <div class="math-block"><span class="hi">q(λ*, μ*)</span> = <span class="gr">p*</span>   <span class="comment">// zero duality gap</span>
+
+<span class="comment">// AND: the dual solution (λ*,μ*) recovers the primal solution:</span>
+<span class="comment">// x* = argmin_x L(x, λ*, μ*) is a primal solution</span></div>
+  </div>
+
+  <div class="callout green">
+    <strong>What strong duality means:</strong> You can <em>completely solve the primal problem by solving the dual</em>. The dual solution (λ*,μ*) gives you the Lagrange multipliers, and the minimizer of L(x,λ*,μ*) gives you x*. Two separate (potentially easier) problems replace one hard constrained problem.
+  </div>
+
+  <div class="widget">
+    <div class="widget-header">
+      <span class="widget-title">Interactive — Weak vs Strong Duality: Gap Closure</span>
+    </div>
+    <div class="widget-body">
+      <canvas id="strongCanvas" height="310"></canvas>
+      <div class="controls">
+        <div class="ctrl-group">
+          <div class="ctrl-label">Constraint qualification strength</div>
+          <div class="ctrl-row"><input type="range" id="stCQ" min="0" max="1" value="0" step="0.01"><span class="val-display" id="stCQV">0.00</span></div>
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">Primal problem type</div>
+          <div class="ctrl-row">
+            <button class="toggle-btn active" id="stConvex" onclick="toggleStrong('convex')">Convex</button>
+            <button class="toggle-btn" id="stNonconvex" onclick="toggleStrong('nonconvex')">Non-convex</button>
+          </div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-chip chip-green"  id="stPrimal">p* = —</div>
+        <div class="info-chip chip-orange" id="stDual">q* = —</div>
+        <div class="info-chip chip-red"    id="stGap">Gap = —</div>
+        <div class="info-chip chip-dim"    id="stType">—</div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-line" style="background:var(--accent3);"></div>p* (primal optimal)</div>
+        <div class="legend-item"><div class="legend-line" style="background:var(--accent2);"></div>q* (dual optimal)</div>
+        <div class="legend-item"><div class="legend-rect" style="background:rgba(247,106,106,0.2);border:1px solid rgba(247,106,106,0.3);"></div>Duality gap</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 05 CONSTRAINT QUALIFICATIONS ===== -->
+<section id="s5">
+  <div class="section-header">
+    <span class="section-num">05</span>
+    <h2>Constraint Qualifications</h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="card-body" style="color:var(--muted);font-size:13px;margin-bottom:20px;line-height:1.8;">
+    Three sufficient conditions that guarantee <strong>strong duality</strong> (zero duality gap):
+  </div>
+
+  <div class="three-col">
+    <div class="concept-card">
+      <div class="card-label">Condition (a) — KKT</div>
+      <div class="card-title">Regular KKT Point</div>
+      <div class="card-body">
+        <strong>Requirements:</strong><br>
+        • C convex, f convex<br>
+        • hᵢ linear, gⱼ convex<br>
+        • x* is a regular optimal point<br>
+        • (λ*,μ*) are the KKT multipliers<br><br>
+        <strong>Conclusion:</strong> Strong duality holds — the KKT conditions at x* are sufficient.
+      </div>
+      <div class="math-block" style="font-size:11.5px;">x* regular KKT point
++ convex problem
+⟹ <span class="gr">p* = q*</span></div>
+    </div>
+    <div class="concept-card orange">
+      <div class="card-label">Condition (b) — Slater's</div>
+      <div class="card-title">Slater's Condition</div>
+      <div class="card-body">
+        <strong>Requirements:</strong><br>
+        • C convex, f convex<br>
+        • hᵢ linear, gⱼ convex<br>
+        • ∃ <em>strictly feasible</em> x̃ ∈ C:<br>
+          h(x̃) = 0 AND <strong>g(x̃) &lt; 0</strong><br><br>
+        <strong>Conclusion:</strong> Strong duality holds, <em>without needing to find x* first</em>.
+      </div>
+      <div class="math-block" style="font-size:11.5px;">∃ x̃: h(x̃)=0, <span class="hi">g(x̃) &lt; 0</span>
++ convex problem
+⟹ <span class="gr">p* = q*</span></div>
+    </div>
+    <div class="concept-card red">
+      <div class="card-label">Condition (c) — Affine</div>
+      <div class="card-title">Linear Program</div>
+      <div class="card-body">
+        <strong>Requirements:</strong><br>
+        • C is a polyhedron<br>
+        • f, all hᵢ, all gⱼ are <strong>affine</strong><br>
+        (This is a linear program — LP)<br><br>
+        <strong>Conclusion:</strong> Strong duality always holds for LP (LP duality theorem).
+      </div>
+      <div class="math-block" style="font-size:11.5px;">f, h, g all affine
+⟹ Linear Program
+⟹ <span class="gr">p* = q*</span> always</div>
+    </div>
+  </div>
+
+  <!-- Slater interactive -->
+  <div class="widget">
+    <div class="widget-header">
+      <span class="widget-title">Interactive — Slater's Condition: Strict Interior Feasibility</span>
+    </div>
+    <div class="widget-body">
+      <canvas id="slaterCanvas" height="300"></canvas>
+      <div class="controls">
+        <div class="ctrl-group">
+          <div class="ctrl-label">Strictly feasible point x̃ (x)</div>
+          <div class="ctrl-row"><input type="range" id="slX" min="-130" max="130" value="0" step="2"><span class="val-display" id="slXV">0</span></div>
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">Strictly feasible point x̃ (y)</div>
+          <div class="ctrl-row"><input type="range" id="slY" min="-100" max="100" value="0" step="2"><span class="val-display" id="slYV">0</span></div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-chip chip-green"  id="slG1">g₁(x̃) = —</div>
+        <div class="info-chip chip-green"  id="slG2">g₂(x̃) = —</div>
+        <div class="info-chip chip-orange" id="slStatus">—</div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-rect" style="background:rgba(124,106,247,0.12);border:1px solid rgba(124,106,247,0.3);"></div>Feasible region (g(x)≤0)</div>
+        <div class="legend-item"><div class="legend-rect" style="background:rgba(106,247,200,0.15);border:1px solid rgba(106,247,200,0.3);"></div>Strict interior (g(x)&lt;0)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent2);"></div>x̃ (Slater point candidate)</div>
+      </div>
+      <div class="callout orange" style="margin-top:14px;">
+        <strong>Slater's condition</strong> requires a <em>strictly interior</em> feasible point — one where all inequality constraints are <em>strictly</em> satisfied (g(x̃) &lt; 0, not just ≤ 0). This rules out degenerate cases where all feasible points lie on constraint boundaries.
+      </div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>Comparison of constraint qualifications:</strong> Condition (a) requires solving the primal first (to find a regular KKT point), then verifying strong duality. Condition (b) — Slater's — is often the most <em>practical</em>: it only requires finding one interior feasible point, which is usually easy to check geometrically. Condition (c) is automatic for LPs.
+  </div>
+</section>
+
+<!-- ===== 06 PRIMAL-DUAL THEOREM ===== -->
+<section id="s6">
+  <div class="section-header">
+    <span class="section-num">06</span>
+    <h2>Primal-Dual Optimality Theorem</h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="concept-card green">
+    <div class="card-label">Theorem — Mutual Certification</div>
+    <div class="card-title">Zero-Gap ⟺ Both Optimal</div>
+    <div class="card-body">If x is primal-feasible, (λ,μ) is dual-feasible (μ≥0), and the duality gap is zero:</div>
+    <div class="math-block"><span class="comment">// Hypotheses:</span>
+x primal-feasible:   <span class="bl">h(x) = 0,  g(x) ≤ 0</span>
+(λ,μ) dual-feasible: <span class="gr">μ ≥ 0</span>
+Zero gap:            <span class="hi">f(x) = q(λ, μ)</span>
+
+<span class="comment">// Conclusion:</span>
+x is a solution to the <span class="gr">PRIMAL</span> problem (x = x*)
+(λ,μ) is a solution to the <span class="hi">DUAL</span> problem ((λ,μ) = (λ*,μ*))</div>
+  </div>
+
+  <div class="two-col">
+    <div class="callout green">
+      <strong>Why this is powerful:</strong> You don't need to know the optimal values in advance. If you can <em>exhibit</em> a primal-feasible x and dual-feasible (λ,μ) with f(x) = q(λ,μ), you've simultaneously proven both are optimal — they certify each other. This is the basis of interior-point methods.
+    </div>
+    <div>
+      <div class="concept-card">
+        <div class="card-label">Proof Sketch</div>
+        <div class="card-title">Chain of Inequalities</div>
+        <div class="card-body">The proof follows from weak duality:</div>
+        <div class="math-block" style="font-size:12px;"><span class="hi">q(λ,μ)</span> ≤ <span class="gr">q*</span> ≤ <span class="gr">p*</span> ≤ <span class="hi">f(x)</span>
+
+<span class="comment">// If f(x) = q(λ,μ) then all ≤ become =:</span>
+q(λ,μ) = q* = p* = f(x)
+<span class="comment">// ∴ x = x* and (λ,μ) = (λ*,μ*)  ∎</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Primal-dual interactive -->
+  <div class="widget">
+    <div class="widget-header">
+      <span class="widget-title">Interactive — Primal-Dual Certificate: find (x, λ, μ) with f(x) = q(λ, μ)</span>
+    </div>
+    <div class="widget-body">
+      <canvas id="pdCanvas" height="340"></canvas>
+      <div class="controls">
+        <div class="ctrl-group">
+          <div class="ctrl-label">Dual variable μ</div>
+          <div class="ctrl-row"><input type="range" id="pdMu" min="0" max="6" value="2" step="0.05"><span class="val-display" id="pdMuV">2.00</span></div>
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">Dual variable λ</div>
+          <div class="ctrl-row"><input type="range" id="pdLambda" min="-4" max="4" value="-2" step="0.05"><span class="val-display" id="pdLambdaV">-2.00</span></div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-chip chip-green"  id="pdPrimal">f(x*) = —</div>
+        <div class="info-chip chip-orange" id="pdDual">q(λ,μ) = —</div>
+        <div class="info-chip chip-red"    id="pdGap">Gap = —</div>
+        <div class="info-chip chip-dim"    id="pdOptimal">—</div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-line" style="background:#e8e8f0;"></div>f(x) — primal objective</div>
+        <div class="legend-item"><div class="legend-line" style="background:var(--accent2);"></div>L(x,λ,μ) — Lagrangian</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent4);"></div>x* (primal min)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent2);"></div>q(λ,μ) = inf L</div>
+      </div>
+      <div class="callout" style="margin-top:14px;">
+        Adjust λ and μ toward their optimal values to close the duality gap. At <strong>μ*=2, λ*=−2</strong> for this example (min x²+y² s.t. x+y=2), the gap closes to zero and the certificate is complete.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 07 FULL PLAYGROUND ===== -->
+<section id="s7">
+  <div class="section-header">
+    <span class="section-num">07</span>
+    <h2>Duality Playground</h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="callout">
+    <strong>Explore primal, dual, and gap together.</strong> Solve min (x−cₓ)²+(y−cy)² s.t. x+y=b (equality, hₓ affine) and x²+y²≤R² (inequality, convex). Adjust multipliers to find the dual optimum and watch the gap close to zero when Slater's condition holds.
+  </div>
+
+  <div class="widget">
+    <div class="widget-header">
+      <span class="widget-title">Duality Playground — Primal: min (x−cₓ)²+(y−cy)²  s.t.  x+y=b,  x²+y²≤R²</span>
+    </div>
+    <div class="widget-body">
+      <canvas id="playCanvas" height="370"></canvas>
+      <div class="controls">
+        <div class="ctrl-group">
+          <div class="ctrl-label">Objective center cₓ</div>
+          <div class="ctrl-row"><input type="range" id="plCx" min="-2.5" max="2.5" value="1.5" step="0.05"><span class="val-display" id="plCxV">1.50</span></div>
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">Objective center cy</div>
+          <div class="ctrl-row"><input type="range" id="plCy" min="-2.5" max="2.5" value="1" step="0.05"><span class="val-display" id="plCyV">1.00</span></div>
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">Equality RHS b</div>
+          <div class="ctrl-row"><input type="range" id="plB" min="-2" max="3" value="1.5" step="0.05"><span class="val-display" id="plBV">1.50</span></div>
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">Inequality radius R</div>
+          <div class="ctrl-row"><input type="range" id="plR" min="0.5" max="2.5" value="1.5" step="0.05"><span class="val-display" id="plRV">1.50</span></div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-chip chip-purple" id="plXs">x* = (—, —)</div>
+        <div class="info-chip chip-green"  id="plPstar">p* = f(x*) = —</div>
+        <div class="info-chip chip-orange" id="plQstar">q* = —</div>
+        <div class="info-chip chip-red"    id="plGap">Gap = —</div>
+      </div>
+      <div class="info-row" style="margin-top:6px;">
+        <div class="info-chip chip-dim"    id="plSlater">Slater's cond: —</div>
+        <div class="info-chip chip-dim"    id="plStrong">Strong duality: —</div>
+        <div class="info-chip chip-green"  id="plLambda">λ* = —</div>
+        <div class="info-chip chip-green"  id="plMu">μ* = —</div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-line" style="background:#7ab4f7;"></div>h: x+y=b</div>
+        <div class="legend-item"><div class="legend-rect" style="background:rgba(124,106,247,0.12);border:1px solid rgba(124,106,247,0.3);"></div>Feasible region</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent4);"></div>x*</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent2);"></div>Strictly interior (Slater) point</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SUMMARY -->
+<section>
+  <div class="section-header">
+    <span class="section-num">∑</span>
+    <h2>Summary</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="summary-grid">
+    <div class="summary-tile">
+      <div class="tile-icon">conv</div>
+      <div class="tile-title">Convex Problem</div>
+      <div class="tile-desc">f convex, hᵢ affine, gⱼ convex, C convex. Every KKT point is a global minimum. The Lagrangian sub-problem is also convex.</div>
+    </div>
+    <div class="summary-tile">
+      <div class="tile-icon">q(λ)</div>
+      <div class="tile-title">Dual Function</div>
+      <div class="tile-desc">q(λ,μ) = inf_x L(x,λ,μ). Always concave in (λ,μ), regardless of primal structure. Lower-bounds the primal always.</div>
+    </div>
+    <div class="summary-tile">
+      <div class="tile-icon">≤</div>
+      <div class="tile-title">Weak Duality</div>
+      <div class="tile-desc">q* ≤ p* always. The dual optimal is a lower bound on the primal optimal. The gap = p*−q* ≥ 0.</div>
+    </div>
+    <div class="summary-tile">
+      <div class="tile-icon">=</div>
+      <div class="tile-title">Strong Duality</div>
+      <div class="tile-desc">q* = p* under constraint qualifications (KKT, Slater's, or affine/LP). Dual solution recovers primal solution.</div>
+    </div>
+    <div class="summary-tile">
+      <div class="tile-icon">∃x̃</div>
+      <div class="tile-title">Slater's Condition</div>
+      <div class="tile-desc">Existence of strictly feasible x̃ (g(x̃)&lt;0 strictly) guarantees strong duality for convex problems. Practical and easy to verify.</div>
+    </div>
+    <div class="summary-tile">
+      <div class="tile-icon">⟺</div>
+      <div class="tile-title">Primal-Dual Thm</div>
+      <div class="tile-desc">Primal-feasible x + dual-feasible (λ,μ) + f(x)=q(λ,μ) ⟹ both are optimal. Zero gap is the certificate of global optimality.</div>
+    </div>
+  </div>
+</section>
+
+</div>
+<footer><div class="container">Lecture 19 · Duality & Convex Optimization · Interactive Reference</div></footer>
+
+<script>
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function rc(c){ const r=c.parentElement.getBoundingClientRect(); const w=Math.min(r.width-40,760); c.width=w; return w; }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function arrow(ctx,ox,oy,dx,dy,len,color,label,lx,ly){
+  const ex=ox+dx*len, ey=oy+dy*len;
+  ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(ex,ey);
+  ctx.strokeStyle=color; ctx.lineWidth=2.5; ctx.stroke();
+  const a=Math.atan2(dy,dx);
+  ctx.beginPath(); ctx.moveTo(ex,ey);
+  ctx.lineTo(ex-9*Math.cos(a-.4),ey-9*Math.sin(a-.4));
+  ctx.lineTo(ex-9*Math.cos(a+.4),ey-9*Math.sin(a+.4));
+  ctx.closePath(); ctx.fillStyle=color; ctx.fill();
+  if(label){ ctx.fillStyle=color; ctx.font='11.5px DM Mono'; ctx.fillText(label,ex+(lx||6),ey+(ly||4)); }
+}
+
+// ─── C1: CONVEX vs NON-CONVEX ─────────────────────────────────────────────────
+let cvxMode = true;
+function toggleConvex(){
+  cvxMode=!cvxMode;
+  const btn=document.getElementById('cvxToggle');
+  btn.textContent=cvxMode?'Convex':'Non-Convex'; btn.className=cvxMode?'toggle-btn active':'toggle-btn';
+  drawConvex();
+}
+(function(){
+  const cv=document.getElementById('convexCanvas');
+  const sCx=document.getElementById('cvxCx'),sCy=document.getElementById('cvxCy');
+  const vCx=document.getElementById('cvxCxV'),vCy=document.getElementById('cvxCyV');
+  const sEl=document.getElementById('cvxStatus'),kEl=document.getElementById('cvxKKT');
+  let W,H;
+  window.drawConvex=function(){
+    const ctx=cv.getContext('2d'); ctx.clearRect(0,0,W,H);
+    const cx0=W/2, cy0=H/2;
+    const fcx=+sCx.value, fcy=-sCy.value;
+    vCx.textContent=sCx.value; vCy.textContent=sCy.value;
+    const objCx=cx0+fcx, objCy=cy0+fcy;
+    // level curves
+    for(let i=1;i<=8;i++){
+      ctx.beginPath(); ctx.arc(objCx,objCy,i*22,0,Math.PI*2);
+      ctx.strokeStyle=`rgba(124,106,247,${0.16-i*0.013})`; ctx.lineWidth=1; ctx.stroke();
+    }
+    if(cvxMode){
+      // Convex feasible region: ellipse
+      ctx.save(); ctx.translate(cx0,cy0); ctx.scale(1.3,0.85);
+      const g=ctx.createRadialGradient(0,0,0,0,0,110);
+      g.addColorStop(0,'rgba(106,247,200,0.12)'); g.addColorStop(1,'rgba(106,247,200,0.02)');
+      ctx.beginPath(); ctx.arc(0,0,110,0,Math.PI*2);
+      ctx.fillStyle=g; ctx.fill();
+      ctx.strokeStyle='rgba(106,247,200,0.5)'; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.restore();
+      // x* on boundary or inside
+      const dx=objCx-cx0, dy=objCy-cy0;
+      const d=Math.sqrt(dx*dx/(1.3*1.3)+dy*dy/(0.85*0.85));
+      let xs,ys;
+      if(d<=110){ xs=objCx; ys=objCy; }
+      else { const sc=110/d; xs=cx0+dx*sc*1.3/1.3; ys=cy0+dy*sc; }
+      ctx.beginPath(); ctx.arc(xs,ys,7,0,Math.PI*2);
+      ctx.fillStyle='#f76a6a'; ctx.fill(); ctx.strokeStyle='#0a0a0f'; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle='#f76a6a'; ctx.font='12px DM Mono'; ctx.fillText('x* (global)',xs+9,ys-8);
+      sEl.textContent='Convex — unique global minimum'; sEl.className='info-chip chip-green';
+      kEl.textContent='KKT ⟺ global optimality'; kEl.className='info-chip chip-green';
+    } else {
+      // Non-convex: two disconnected blobs
+      [[-80,-40],[70,50]].forEach((o,i)=>{
+        ctx.beginPath(); ctx.arc(cx0+o[0],cy0+o[1],70,0,Math.PI*2);
+        ctx.fillStyle='rgba(124,106,247,0.08)'; ctx.fill();
+        ctx.strokeStyle='rgba(124,106,247,0.4)'; ctx.lineWidth=1.5; ctx.stroke();
+      });
+      // two local minima
+      const pts=[[cx0-80,cy0-40],[cx0+70,cy0+50]];
+      pts.forEach((p,i)=>{
+        const dx=objCx-p[0], dy=objCy-p[1];
+        const d=Math.sqrt(dx*dx+dy*dy), r=70;
+        const xs=d<r?p[0]:p[0]+dx/d*r, ys=d<r?p[1]:p[1]+dy/d*r;
+        const fval=Math.pow(xs-objCx,2)+Math.pow(ys-objCy,2);
+        ctx.beginPath(); ctx.arc(xs,ys,6,0,Math.PI*2);
+        ctx.fillStyle=i===0?'#f7a26a':'#f76a6a'; ctx.fill();
+        ctx.strokeStyle='#0a0a0f'; ctx.lineWidth=1.5; ctx.stroke();
+        ctx.fillStyle=i===0?'#f7a26a':'#f76a6a'; ctx.font='11px DM Mono';
+        ctx.fillText(i===0?'local min':'global min?',xs+8,ys-6);
+      });
+      sEl.textContent='Non-convex — multiple local minima, KKT not sufficient'; sEl.className='info-chip chip-red';
+      kEl.textContent='KKT ⟹ candidate, not necessarily global'; kEl.className='info-chip chip-red';
+    }
+  };
+  function resize(){ W=rc(cv); H=cv.height; drawConvex(); }
+  [sCx,sCy].forEach(s=>s.addEventListener('input',drawConvex));
+  window.addEventListener('resize',resize); resize();
+})();
+
+// ─── C2: DUAL FUNCTION ────────────────────────────────────────────────────────
+let dfShowQ=false;
+function dfToggle(btn,mode){
+  if(mode==='Q'){ dfShowQ=true; document.getElementById('dfShowL').className='toggle-btn'; btn.className='toggle-btn active'; }
+  else { dfShowQ=false; document.getElementById('dfShowQ').className='toggle-btn'; btn.className='toggle-btn active'; }
+  drawDualFn();
+}
+(function(){
+  const cv=document.getElementById('dualFnCanvas');
+  const sM=document.getElementById('dfMu');
+  const vM=document.getElementById('dfMuV');
+  const qEl=document.getElementById('dfQval'),xEl=document.getElementById('dfXopt'),pEl=document.getElementById('dfPrimal');
+  let W,H;
+  // Problem: min f(x)=x^2 s.t. g(x)=x-1<=0  (x ∈ R)
+  // L(x,mu) = x^2 + mu*(x-1), unconstrained min at x = -mu/2
+  // q(mu) = (-mu/2)^2 + mu*(-mu/2-1) = mu^2/4 - mu^2/2 - mu = -mu^2/4 - mu
+  // primal: min x^2 s.t. x<=1 => x*=0, p*=0 (unconstrained min inside feasible)
+  // actually: g(x)=x-1<=0 means x<=1. x*=0, p*=0
+  // q(mu) = -mu^2/4 - mu (concave). Maximize: dq/dmu = -mu/2-1=0 => mu*=-2, but mu>=0
+  // For mu>=0: dq/dmu = -mu/2-1 < 0 always => q decreasing for mu>0 => max at mu=0, q(0)=0
+  // Actually let's use: f(x)=x^2, g(x)=-(x-1)<=0 ie x>=1 (shifted so primal min is x*=1)
+  // L=x^2+mu*(-(x-1))=x^2-mu*x+mu, min over x: x=mu/2, q(mu)=-mu^2/4+mu
+  // p*=f(1)=1. q optimal: dq/dmu=-mu/2+1=0 => mu*=2, q(2)=-1+2=1=p*. Strong duality!
+  function f(x){ return x*x; }
+  function g(x){ return -(x-1); } // g(x)<=0 means x>=1
+  function L(x,mu){ return f(x)+mu*g(x); }
+  function q(mu){ return -mu*mu/4+mu; } // concave
+  function xopt(mu){ return mu/2; } // argmin L over x
+  const pstar=1;
+
+  window.drawDualFn=function(){
+    const ctx=cv.getContext('2d'); ctx.clearRect(0,0,W,H);
+    const mu=+sM.value; vM.textContent=mu.toFixed(2);
+    const xMin=-0.5, xMax=3, yMin=-1, yMax=4;
+    function toC(x,y){ return [(x-xMin)/(xMax-xMin)*(W-50)+25, H-25-(y-yMin)/(yMax-yMin)*(H-50)]; }
+
+    // Axes
+    const [,ay0]=toC(0,0); const [ax0]=toC(0,0);
+    ctx.strokeStyle='rgba(42,42,58,0.8)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(toC(xMin,0)[0],ay0); ctx.lineTo(toC(xMax,0)[0],ay0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ax0,H-25); ctx.lineTo(ax0,toC(0,yMax)[1]); ctx.stroke();
+    ctx.fillStyle='#444460'; ctx.font='10px Syne';
+    ctx.fillText('x', W-22, ay0+14); ctx.fillText('y', ax0+4, 18);
+
+    if(!dfShowQ){
+      // Feasible region: x>=1
+      const [fx0]=toC(1,0);
+      ctx.fillStyle='rgba(124,106,247,0.07)'; ctx.fillRect(fx0,18,W-25-fx0,H-43);
+      ctx.beginPath(); ctx.moveTo(fx0,18); ctx.lineTo(fx0,H-25);
+      ctx.strokeStyle='rgba(106,247,200,0.5)'; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.fillStyle='rgba(106,247,200,0.45)'; ctx.font='10px Syne'; ctx.fillText('x≥1 (feasible)',fx0+4,30);
+
+      // f(x)
+      ctx.beginPath();
+      for(let i=0;i<=300;i++){
+        const x=xMin+(xMax-xMin)*i/300;
+        const [px,py]=toC(x,clamp(f(x),yMin,yMax));
+        i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+      }
+      ctx.strokeStyle='#e8e8f0'; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle='#e8e8f0'; ctx.font='11px DM Mono'; ctx.fillText('f(x)=x²',toC(2.2,4)[0]-10,toC(2.2,4)[1]);
+
+      // g(x)
+      ctx.beginPath();
+      for(let i=0;i<=300;i++){
+        const x=xMin+(xMax-xMin)*i/300;
+        const [px,py]=toC(x,clamp(g(x),yMin,yMax));
+        i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+      }
+      ctx.strokeStyle='rgba(106,247,200,0.6)'; ctx.lineWidth=1.5; ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='rgba(106,247,200,0.5)'; ctx.font='11px DM Mono'; ctx.fillText('g(x)=-(x-1)',toC(0.2,-0.8)[0],toC(0.2,-0.8)[1]);
+
+      // L(x,mu)
+      ctx.beginPath();
+      for(let i=0;i<=300;i++){
+        const x=xMin+(xMax-xMin)*i/300;
+        const [px,py]=toC(x,clamp(L(x,mu),yMin,yMax));
+        i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+      }
+      ctx.strokeStyle='#f7a26a'; ctx.lineWidth=2.5; ctx.stroke();
+      ctx.fillStyle='#f7a26a'; ctx.font='11px DM Mono'; ctx.fillText(`L(x,${mu.toFixed(1)})`,toC(0.1,L(0.1,mu))[0]+4,toC(0.1,L(0.1,mu))[1]-8);
+
+      // min of L
+      const xo=xopt(mu);
+      const qv=q(mu);
+      const [qpx,qpy]=toC(xo,qv);
+      ctx.beginPath(); ctx.arc(qpx,qpy,6,0,Math.PI*2);
+      ctx.fillStyle='#f7a26a'; ctx.fill(); ctx.strokeStyle='#0a0a0f'; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.fillStyle='#f7a26a'; ctx.font='10px DM Mono'; ctx.fillText(`q(μ)=${qv.toFixed(2)}`,qpx+7,qpy-5);
+
+      // x*
+      const [pspx,pspy]=toC(1,pstar);
+      ctx.beginPath(); ctx.arc(pspx,pspy,6,0,Math.PI*2);
+      ctx.fillStyle='#f76a6a'; ctx.fill(); ctx.strokeStyle='#0a0a0f'; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.fillStyle='#f76a6a'; ctx.font='10px DM Mono'; ctx.fillText(`x*=1, p*=${pstar}`,pspx+7,pspy-5);
+
+    } else {
+      // Show q(mu) curve
+      ctx.fillStyle='#444460'; ctx.font='10px Syne'; ctx.fillText('μ', W-22, ay0+14);
+      ctx.beginPath();
+      for(let i=0;i<=300;i++){
+        const mu_=i*5/300;
+        const [px,py]=toC(mu_,clamp(q(mu_),yMin,yMax));
+        i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+      }
+      ctx.strokeStyle='#f7a26a'; ctx.lineWidth=2.5; ctx.stroke();
+      ctx.fillStyle='#f7a26a'; ctx.font='11px DM Mono'; ctx.fillText('q(μ) — concave dual fn',30,22);
+      // p* line
+      ctx.beginPath(); ctx.moveTo(toC(xMin,pstar)[0],toC(xMin,pstar)[1]); ctx.lineTo(toC(3,pstar)[0],toC(3,pstar)[1]);
+      ctx.strokeStyle='rgba(106,247,200,0.6)'; ctx.lineWidth=1.5; ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='rgba(106,247,200,0.6)'; ctx.font='10px DM Mono'; ctx.fillText('p* = 1',toC(0.2,pstar)[0],toC(0.2,pstar)[1]-7);
+      // current mu dot
+      const [mpx,mpy]=toC(mu,clamp(q(mu),yMin,yMax));
+      ctx.beginPath(); ctx.arc(mpx,mpy,6,0,Math.PI*2);
+      ctx.fillStyle='#f7a26a'; ctx.fill(); ctx.strokeStyle='#0a0a0f'; ctx.lineWidth=1.5; ctx.stroke();
+      // optimal
+      const [opx,opy]=toC(2,q(2));
+      ctx.beginPath(); ctx.arc(opx,opy,6,0,Math.PI*2);
+      ctx.fillStyle='#7c6af7'; ctx.fill(); ctx.strokeStyle='#0a0a0f'; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.fillStyle='#7c6af7'; ctx.font='10px DM Mono'; ctx.fillText('μ*=2, q*=1',opx+7,opy-5);
+    }
+
+    const qv=q(mu);
+    qEl.textContent=`q(μ) = ${qv.toFixed(3)}`;
+    xEl.textContent=`x*(μ) = ${xopt(mu).toFixed(3)}`;
+    pEl.textContent=`p* = ${pstar} (gap = ${(pstar-qv).toFixed(3)})`;
+    pEl.className=(pstar-qv)<0.05?'info-chip chip-green':'info-chip chip-dim';
+  };
+  function resize(){ W=rc(cv); H=cv.height; drawDualFn(); }
+  sM.addEventListener('input',drawDualFn);
+  window.addEventListener('resize',resize); resize();
+})();
+
+// ─── C3: GAP VISUALIZER ───────────────────────────────────────────────────────
+(function(){
+  const cv=document.getElementById('gapCanvas');
+  const sP=document.getElementById('gapP'),sQ=document.getElementById('gapQ');
+  const vP=document.getElementById('gapPV'),vQ=document.getElementById('gapQV');
+  const cP=document.getElementById('gapChipP'),cQ=document.getElementById('gapChipQ'),cG=document.getElementById('gapChipG');
+  let W,H;
+  function resize(){ W=rc(cv); H=cv.height; draw(); }
+  function draw(){
+    const ctx=cv.getContext('2d'); ctx.clearRect(0,0,W,H);
+    let p=+sP.value, q_=Math.min(+sQ.value,p);
+    vP.textContent=p.toFixed(1); vQ.textContent=sQ.value;
+    const pad=40, bw=W-pad*2, mid=H/2;
+    const gap=p-q_;
+    // background
+    ctx.fillStyle='#0d0d14'; ctx.fillRect(pad,mid-20,bw,40); 
+    // q* segment
+    const qW=bw*(q_/10);
+    ctx.fillStyle='rgba(247,162,106,0.25)'; ctx.fillRect(pad,mid-20,qW,40);
+    ctx.strokeStyle='rgba(247,162,106,0.6)'; ctx.lineWidth=1; ctx.strokeRect(pad,mid-20,qW,40);
+    ctx.fillStyle='#f7a26a'; ctx.font='11px DM Mono'; ctx.textAlign='center';
+    if(qW>50) ctx.fillText(`q* = ${q_.toFixed(1)}`,pad+qW/2,mid+5);
+    // gap segment
+    const gapW=bw*(gap/10);
+    if(gapW>2){
+      ctx.fillStyle='rgba(247,106,106,0.2)'; ctx.fillRect(pad+qW,mid-20,gapW,40);
+      ctx.strokeStyle='rgba(247,106,106,0.5)'; ctx.lineWidth=1; ctx.strokeRect(pad+qW,mid-20,gapW,40);
+      ctx.fillStyle='#f76a6a'; ctx.font='10px DM Mono';
+      if(gapW>40) ctx.fillText(`gap = ${gap.toFixed(1)}`,pad+qW+gapW/2,mid+5);
+    }
+    // p* marker
+    ctx.beginPath(); ctx.moveTo(pad+bw*(p/10),mid-28); ctx.lineTo(pad+bw*(p/10),mid+28);
+    ctx.strokeStyle='rgba(106,247,200,0.8)'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='rgba(106,247,200,0.8)'; ctx.font='11px DM Mono';
+    ctx.fillText(`p* = ${p.toFixed(1)}`,pad+bw*(p/10),mid-32);
+    // labels
+    ctx.textAlign='left';
+    ctx.fillStyle='#444460'; ctx.font='9px Syne';
+    ctx.fillText('0',pad-6,mid+5); ctx.fillText('10',W-pad-12,mid+5);
+    cP.textContent=`p* = ${p.toFixed(2)}`; cQ.textContent=`q* = ${q_.toFixed(2)}`;
+    cG.textContent=`Gap = ${gap.toFixed(2)}`;
+    cG.className=gap<0.05?'info-chip chip-green':'info-chip chip-red';
+  }
+  sP.addEventListener('input',()=>{ const q_=Math.min(+sQ.value,+sP.value); sQ.max=sP.value; draw(); });
+  sQ.addEventListener('input',draw);
+  window.addEventListener('resize',resize); resize();
+})();
+
+// ─── C4: STRONG DUALITY ───────────────────────────────────────────────────────
+let strongType='convex';
+function toggleStrong(t){
+  strongType=t;
+  document.getElementById('stConvex').className=t==='convex'?'toggle-btn active':'toggle-btn';
+  document.getElementById('stNonconvex').className=t==='nonconvex'?'toggle-btn active':'toggle-btn';
+  drawStrong();
+}
+(function(){
+  const cv=document.getElementById('strongCanvas');
+  const sCQ=document.getElementById('stCQ'),vCQ=document.getElementById('stCQV');
+  const pEl=document.getElementById('stPrimal'),dEl=document.getElementById('stDual'),gEl=document.getElementById('stGap'),tEl=document.getElementById('stType');
+  let W,H;
+  window.drawStrong=function(){
+    const ctx=cv.getContext('2d'); ctx.clearRect(0,0,W,H);
+    const cq=+sCQ.value; vCQ.textContent=cq.toFixed(2);
+    const isConvex=strongType==='convex';
+    const xMin=0, xMax=4, yMin=-0.5, yMax=6;
+    function toC(x,y){ return [(x-xMin)/(xMax-xMin)*(W-50)+25, H-30-(y-yMin)/(yMax-yMin)*(H-55)]; }
+
+    // primal objective
+    const pstar=isConvex?1:1;
+    // dual: with strong duality (cq=1) qstar=pstar, otherwise gap
+    const qstar=isConvex?(pstar*cq):(pstar*(0.3+0.5*cq));
+    const gap=pstar-qstar;
+
+    // draw mu axis and q(mu) curves
+    ctx.fillStyle='rgba(247,162,106,0.05)';
+    ctx.fillRect(25,30,W-50,H-60);
+
+    // q(mu) as concave arch
+    ctx.beginPath();
+    for(let i=0;i<=300;i++){
+      const mu_=xMin+(xMax-xMin)*i/300;
+      const qv=isConvex?(-0.25*(mu_-2)*(mu_-2)+qstar):(-0.15*(mu_-2)*(mu_-2)+qstar*0.8);
+      const [px,py]=toC(mu_,clamp(qv,yMin,yMax));
+      i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    }
+    ctx.strokeStyle='#f7a26a'; ctx.lineWidth=2.5; ctx.stroke();
+    ctx.fillStyle='rgba(247,162,106,0.7)'; ctx.font='11px DM Mono'; ctx.fillText('q(μ) — dual fn (concave)',32,22);
+
+    // p* line
+    ctx.beginPath(); ctx.moveTo(toC(xMin,pstar)[0],toC(xMin,pstar)[1]); ctx.lineTo(toC(xMax,pstar)[0],toC(xMax,pstar)[1]);
+    ctx.strokeStyle='rgba(106,247,200,0.8)'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='rgba(106,247,200,0.7)'; ctx.font='11px DM Mono'; ctx.fillText(`p* = ${pstar}`,W-70,toC(0,pstar)[1]-6);
+
+    // q* line
+    ctx.beginPath(); ctx.moveTo(toC(xMin,qstar)[0],toC(xMin,qstar)[1]); ctx.lineTo(toC(xMax,qstar)[0],toC(xMax,qstar)[1]);
+    ctx.strokeStyle='rgba(247,162,106,0.5)'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='rgba(247,162,106,0.6)'; ctx.font='10px DM Mono'; ctx.fillText(`q* = ${qstar.toFixed(2)}`,W-70,toC(0,qstar)[1]+14);
+
+    // Gap shading
+    if(gap>0.01){
+      const [x1,y1]=toC(0.3,qstar),[x2,y2]=toC(0.3,pstar);
+      ctx.fillStyle='rgba(247,106,106,0.15)';
+      ctx.fillRect(x1,y1,W-55-x1,y2-y1);
+      const mx=(x1+W-55)/2, my=(y1+y2)/2;
+      ctx.fillStyle='#f76a6a'; ctx.font='11px DM Mono'; ctx.textAlign='center';
+      ctx.fillText(`gap = ${gap.toFixed(2)}`,mx,my+5); ctx.textAlign='left';
+    }
+
+    // q* optimal dot
+    const [qdx,qdy]=toC(2,qstar);
+    ctx.beginPath(); ctx.arc(qdx,qdy,6,0,Math.PI*2);
+    ctx.fillStyle='#7c6af7'; ctx.fill(); ctx.strokeStyle='#0a0a0f'; ctx.lineWidth=1.5; ctx.stroke();
+
+    pEl.textContent=`p* = ${pstar}`; dEl.textContent=`q* = ${qstar.toFixed(3)}`;
+    gEl.textContent=`Gap = ${gap.toFixed(3)}`; gEl.className=gap<0.02?'info-chip chip-green':'info-chip chip-red';
+    tEl.textContent=isConvex?`Convex + CQ strength=${cq.toFixed(2)}`:`Non-convex (gap persists)`;
+    tEl.className=gap<0.02?'info-chip chip-green':'info-chip chip-dim';
+  };
+  function resize(){ W=rc(cv); H=cv.height; drawStrong(); }
+  sCQ.addEventListener('input',drawStrong);
+  window.addEventListener('resize',resize); resize();
+})();
+
+// ─── C5: SLATER'S CONDITION ───────────────────────────────────────────────────
+(function(){
+  const cv=document.getElementById('slaterCanvas');
+  const sX=document.getElementById('slX'),sY=document.getElementById('slY');
+  const vX=document.getElementById('slXV'),vY=document.getElementById('slYV');
+  const g1E=document.getElementById('slG1'),g2E=document.getElementById('slG2'),stE=document.getElementById('slStatus');
+  let W,H;
+  function resize(){ W=rc(cv); H=cv.height; draw(); }
+  function draw(){
+    const ctx=cv.getContext('2d'); ctx.clearRect(0,0,W,H);
+    const cx=W/2, cy=H/2;
+    const ptx=cx+(+sX.value), pty=cy-(+sY.value);
+    vX.textContent=sX.value; vY.textContent=sY.value;
+    // g1: ellipse constraint x^2/110^2 + y^2/80^2 <= 1
+    // g2: half-plane y <= 70 (so g2=y-70<=0 ie y<=70 in pixel coords)
+    const a=115, b=82; // semi-axes
+    const g2bound=72;
+
+    // Feasible: intersection
+    // Fill full feasible region (ellipse)
+    ctx.save(); ctx.translate(cx,cy); ctx.scale(1,b/a);
+    ctx.beginPath(); ctx.arc(0,0,a,0,Math.PI*2);
+    ctx.fillStyle='rgba(124,106,247,0.1)'; ctx.fill();
+    ctx.strokeStyle='rgba(124,106,247,0.5)'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle='rgba(124,106,247,0.45)'; ctx.font='10px DM Mono';
+    ctx.fillText('g₁(x)≤0',cx+a+4,cy-6);
+
+    // half-plane g2: y<=g2bound from cy
+    ctx.fillStyle='rgba(247,162,106,0.07)';
+    ctx.fillRect(0,0,W,cy+g2bound);
+    ctx.beginPath(); ctx.moveTo(0,cy+g2bound); ctx.lineTo(W,cy+g2bound);
+    ctx.strokeStyle='rgba(247,162,106,0.4)'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='rgba(247,162,106,0.45)'; ctx.font='10px DM Mono';
+    ctx.fillText('g₂(x)≤0',W-80,cy+g2bound+14);
+
+    // Strict interior
+    ctx.save(); ctx.translate(cx,cy); ctx.scale(1,b/a);
+    ctx.beginPath(); ctx.arc(0,0,a*0.85,0,Math.PI*2);
+    ctx.fillStyle='rgba(106,247,200,0.07)'; ctx.fill();
+    ctx.restore();
+    // clip to half-plane
+    ctx.fillStyle='rgba(106,247,200,0.04)'; ctx.fillRect(cx-a,cy-b*0.85,a*2,Math.min(b*0.85,g2bound)*2);
+    ctx.fillStyle='rgba(106,247,200,0.35)'; ctx.font='10px Syne'; ctx.fillText('strict interior (g<0)',cx-50,cy-b*0.7);
+
+    // x̃ dot
+    ctx.beginPath(); ctx.arc(ptx,pty,8,0,Math.PI*2);
+    // check inside ellipse
+    const ex=(ptx-cx), ey=(pty-cy);
+    const g1val=ex*ex/(a*a)+ey*ey/(b*b)-1;
+    const g2val=(pty-cy-g2bound)/80;
+    const insideEllipse=g1val<0, belowLine=(pty<cy+g2bound);
+    const strictFeasible=g1val<-0.02&&belowLine&&(pty<cy+g2bound-4);
+    ctx.fillStyle=strictFeasible?'#f7a26a':insideEllipse&&belowLine?'rgba(247,162,106,0.4)':'rgba(247,106,106,0.5)';
+    ctx.fill(); ctx.strokeStyle='#0a0a0f'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle=strictFeasible?'#f7a26a':'#888899'; ctx.font='12px DM Mono';
+    ctx.fillText('x̃',ptx+10,pty-8);
+
+    g1E.textContent=`g₁(x̃) = ${g1val.toFixed(3)}`;
+    g1E.className=g1val<-0.01?'info-chip chip-green':g1val<0.01?'info-chip chip-orange':'info-chip chip-red';
+    g2E.textContent=`g₂(x̃) = ${g2val.toFixed(3)}`;
+    g2E.className=g2val<-0.01?'info-chip chip-green':g2val<0.01?'info-chip chip-orange':'info-chip chip-red';
+
+    if(strictFeasible){
+      stE.textContent="✓ Slater's condition satisfied — g(x̃) < 0 strictly";
+      stE.className='info-chip chip-orange';
+    } else if(insideEllipse&&belowLine){
+      stE.textContent="Feasible but on boundary — Slater NOT satisfied";
+      stE.className='info-chip chip-dim';
+    } else {
+      stE.textContent="⚠ x̃ is infeasible";
+      stE.className='info-chip chip-red';
+    }
+  }
+  [sX,sY].forEach(s=>s.addEventListener('input',draw));
+  window.addEventListener('resize',resize); resize();
+})();
+
+// ─── C6: PRIMAL-DUAL CERTIFICATE ─────────────────────────────────────────────
+(function(){
+  const cv=document.getElementById('pdCanvas');
+  const sM=document.getElementById('pdMu'),sL=document.getElementById('pdLambda');
+  const vM=document.getElementById('pdMuV'),vL=document.getElementById('pdLambdaV');
+  const pEl=document.getElementById('pdPrimal'),dEl=document.getElementById('pdDual'),gEl=document.getElementById('pdGap'),oEl=document.getElementById('pdOptimal');
+  let W,H;
+  // Problem: min x^2+y^2 s.t. x+y=2 (h), x^2+y^2<=4 (g)
+  // Primal: x+y=2 line, closest to origin: x*=y*=1, f*=2
+  // L(x,y,lambda,mu)=x^2+y^2+lambda*(x+y-2)+mu*(x^2+y^2-4)
+  // = (1+mu)(x^2+y^2)+lambda*(x+y)-2*lambda-4*mu
+  // stationary: 2(1+mu)x+lambda=0 => x=-lambda/(2(1+mu)), same y
+  // h: x+y=2 => -lambda/(1+mu)=2 => lambda=-2(1+mu)
+  // x*=y*=1, lambda*=-2*(1+mu_opt)
+  // complementary: mu*(x^2+y^2-4)=mu*(1+1-4)=mu*(-2)=0 => mu=0
+  // So: lambda*=-2, mu*=0, f*=2, q*=?
+  // q(lambda,mu)=inf_{x,y} L = (1+mu)(x^2+y^2)+lambda(x+y)-2lambda-4mu
+  //   min over x,y: x=y=-lambda/(2(1+mu)), gives:
+  //   q = -lambda^2/(2(1+mu)) - 2lambda - 4mu
+  function qval(lambda,mu){
+    if(1+mu<=0) return -Infinity;
+    return -lambda*lambda/(2*(1+mu))-2*lambda-4*mu;
+  }
+  const pstar=2;
+  function resize(){ W=rc(cv); H=cv.height; draw(); }
+  function draw(){
+    const ctx=cv.getContext('2d'); ctx.clearRect(0,0,W,H);
+    const lambda=+sL.value, mu=+sM.value;
+    vM.textContent=mu.toFixed(2); vL.textContent=lambda.toFixed(2);
+    const cx0=W/2, cy0=H/2, scale=Math.min(W,H)/7;
+    function toC(x,y){ return [cx0+x*scale, cy0-y*scale]; }
+
+    // Grid
+    ctx.strokeStyle='rgba(42,42,58,0.5)'; ctx.lineWidth=0.5;
+    for(let v=-3;v<=3;v+=0.5){
+      const [px]=toC(v,0),[,py]=toC(0,v);
+      ctx.beginPath(); ctx.moveTo(px,0); ctx.lineTo(px,H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,py); ctx.lineTo(W,py); ctx.stroke();
+    }
+
+    // Level curves of f
+    for(let i=1;i<=6;i++){
+      ctx.beginPath(); ctx.arc(cx0,cy0,i*scale*0.5,0,Math.PI*2);
+      ctx.strokeStyle=`rgba(124,106,247,${0.15-i*0.015})`; ctx.lineWidth=1; ctx.stroke();
+    }
+
+    // Inequality circle x^2+y^2<=4 (r=2)
+    ctx.beginPath(); ctx.arc(cx0,cy0,2*scale,0,Math.PI*2);
+    ctx.fillStyle='rgba(106,247,200,0.05)'; ctx.fill();
+    ctx.strokeStyle='rgba(106,247,200,0.4)'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='rgba(106,247,200,0.4)'; ctx.font='10px DM Mono'; ctx.fillText('g: x²+y²≤4',cx0+2*scale+4,cy0-6);
+
+    // Equality line x+y=2
+    const [ep1x,ep1y]=toC(-1,3),[ep2x,ep2y]=toC(3,-1);
+    ctx.beginPath(); ctx.moveTo(ep1x,ep1y); ctx.lineTo(ep2x,ep2y);
+    ctx.strokeStyle='rgba(122,180,247,0.8)'; ctx.lineWidth=2.5; ctx.stroke();
+    ctx.fillStyle='rgba(122,180,247,0.7)'; ctx.font='10px DM Mono';
+    ctx.fillText('h: x+y=2',(ep1x+ep2x)/2+5,(ep1y+ep2y)/2-7);
+
+    // Lagrangian level curves
+    const qv=qval(lambda,mu);
+    const lopt=1+mu>0?-lambda/(2*(1+mu)):0;
+    const xlo=lopt, ylo=lopt;
+    const [lx,ly]=toC(xlo,ylo);
+    ctx.beginPath(); ctx.arc(lx,ly,6,0,Math.PI*2);
+    ctx.fillStyle='#f7a26a'; ctx.fill(); ctx.strokeStyle='#0a0a0f'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle='#f7a26a'; ctx.font='10px DM Mono';
+    ctx.fillText(`argmin L=(${xlo.toFixed(1)},${ylo.toFixed(1)})`,lx+8,ly-6);
+
+    // x*
+    const [xpx,xpy]=toC(1,1);
+    ctx.beginPath(); ctx.arc(xpx,xpy,7,0,Math.PI*2);
+    ctx.fillStyle='#f76a6a'; ctx.fill(); ctx.strokeStyle='#0a0a0f'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='#f76a6a'; ctx.font='12px DM Mono'; ctx.fillText('x*=(1,1)',xpx+9,xpy-8);
+
+    // axes
+    ctx.strokeStyle='rgba(42,42,58,1)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(0,cy0); ctx.lineTo(W,cy0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx0,0); ctx.lineTo(cx0,H); ctx.stroke();
+    ctx.fillStyle='#444460'; ctx.font='10px Syne';
+    ctx.fillText('x',W-14,cy0+14); ctx.fillText('y',cx0+5,14);
+
+    const gap=pstar-qv;
+    pEl.textContent=`f(x*) = p* = ${pstar}`;
+    dEl.textContent=`q(λ,μ) = ${qv.toFixed(3)}`;
+    gEl.textContent=`Gap = ${gap.toFixed(3)}`; gEl.className=Math.abs(gap)<0.05?'info-chip chip-green':'info-chip chip-red';
+    if(Math.abs(gap)<0.05){
+      oEl.textContent='✓ Certificate complete — both optimal!'; oEl.className='info-chip chip-green';
+    } else {
+      oEl.textContent=`Adjust λ→-2, μ→0 to close gap`; oEl.className='info-chip chip-dim';
+    }
+  }
+  [sM,sL].forEach(s=>s.addEventListener('input',draw));
+  window.addEventListener('resize',resize); resize();
+})();
+
+// ─── C7: DUALITY PLAYGROUND ───────────────────────────────────────────────────
+(function(){
+  const cv=document.getElementById('playCanvas');
+  const sCx=document.getElementById('plCx'),sCy=document.getElementById('plCy'),sB=document.getElementById('plB'),sR=document.getElementById('plR');
+  const vCx=document.getElementById('plCxV'),vCy=document.getElementById('plCyV'),vB=document.getElementById('plBV'),vR=document.getElementById('plRV');
+  const xsEl=document.getElementById('plXs'),psEl=document.getElementById('plPstar'),qsEl=document.getElementById('plQstar'),gEl=document.getElementById('plGap');
+  const slEl=document.getElementById('plSlater'),sdEl=document.getElementById('plStrong'),lEl=document.getElementById('plLambda'),mEl=document.getElementById('plMu');
+  let W,H;
+  function resize(){ W=rc(cv); H=cv.height; draw(); }
+
+  function draw(){
+    const ctx=cv.getContext('2d'); ctx.clearRect(0,0,W,H);
+    const cx=+sCx.value, cy=+sCy.value, b=+sB.value, R=+sR.value;
+    vCx.textContent=cx.toFixed(2); vCy.textContent=cy.toFixed(2); vB.textContent=b.toFixed(2); vR.textContent=R.toFixed(2);
+    const cx0=W/2, cy0=H/2, scale=W/6.5;
+    function toC(x,y){ return [cx0+x*scale, cy0-y*scale]; }
+
+    // Grid
+    ctx.strokeStyle='rgba(42,42,58,0.5)'; ctx.lineWidth=0.5;
+    for(let v=-3;v<=3;v+=0.5){
+      const [px]=toC(v,0),[,py]=toC(0,v);
+      ctx.beginPath(); ctx.moveTo(px,0); ctx.lineTo(px,H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,py); ctx.lineTo(W,py); ctx.stroke();
+    }
+
+    // Level curves of f
+    const objCx=cx0+cx*scale, objCy=cy0-cy*scale;
+    for(let i=1;i<=7;i++){
+      ctx.beginPath(); ctx.arc(objCx,objCy,i*22,0,Math.PI*2);
+      ctx.strokeStyle=`rgba(124,106,247,${0.16-i*0.013})`; ctx.lineWidth=1; ctx.stroke();
+    }
+
+    // Circle g: x^2+y^2 <= R^2
+    ctx.beginPath(); ctx.arc(cx0,cy0,R*scale,0,Math.PI*2);
+    ctx.fillStyle='rgba(124,106,247,0.09)'; ctx.fill();
+    ctx.strokeStyle='rgba(124,106,247,0.5)'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='rgba(124,106,247,0.5)'; ctx.font='10px DM Mono';
+    ctx.fillText(`g: x²+y²≤${R.toFixed(1)}²`,cx0+R*scale+5,cy0-8);
+
+    // Strict interior of circle (Slater)
+    ctx.beginPath(); ctx.arc(cx0,cy0,R*scale*0.9,0,Math.PI*2);
+    ctx.fillStyle='rgba(106,247,200,0.06)'; ctx.fill();
+
+    // Equality line x+y=b
+    const [ep1x,ep1y]=toC(-3,b+3),[ep2x,ep2y]=toC(3,b-3);
+    ctx.beginPath(); ctx.moveTo(ep1x,ep1y); ctx.lineTo(ep2x,ep2y);
+    ctx.strokeStyle='rgba(122,180,247,0.8)'; ctx.lineWidth=2.5; ctx.stroke();
+    ctx.fillStyle='rgba(122,180,247,0.7)'; ctx.font='10px DM Mono';
+    ctx.fillText(`h: x+y=${b.toFixed(1)}`,(ep1x+ep2x)/2+5,(ep1y+ep2y)/2-7);
+
+    // Axes
+    ctx.strokeStyle='rgba(42,42,58,1)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(0,cy0); ctx.lineTo(W,cy0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx0,0); ctx.lineTo(cx0,H); ctx.stroke();
+    ctx.fillStyle='#444460'; ctx.font='10px Syne';
+    ctx.fillText('x',W-14,cy0+14); ctx.fillText('y',cx0+5,14);
+
+    // Solve: project center (cx,cy) onto intersection of x+y=b and x^2+y^2<=R^2
+    // On line x+y=b: x=(b+cx-cy)/2, y=(b+cy-cx)/2 (unconstrained min on h)
+    let xs=(b+cx-cy)/2, ys=(b+cy-cx)/2;
+    const distSq=xs*xs+ys*ys;
+    let gActive=false, mu_=0, lambda_=0;
+    if(distSq>R*R){
+      gActive=true;
+      // x^2+y^2=R^2 and x+y=b
+      // x+y=b, x^2+y^2=R^2 => 2xy=b^2-2R^2 => (x-y)^2=2R^2-b^2
+      const disc=2*R*R-b*b;
+      if(disc<0){ xs=ys=b/2; } // infeasible intersection
+      else {
+        const d=Math.sqrt(disc)/2;
+        const cx1=(b/2)+d, cy1=(b/2)-d, cx2=(b/2)-d, cy2=(b/2)+d;
+        const f1=Math.pow(cx1-cx,2)+Math.pow(cy1-cy,2);
+        const f2=Math.pow(cx2-cx,2)+Math.pow(cy2-cy,2);
+        if(f1<f2){ xs=cx1; ys=cy1; } else { xs=cx2; ys=cy2; }
+      }
+      // Compute multipliers: ∇f+λ∇h+μ∇g=0
+      // ∇f=[2(x-cx),2(y-cy)], ∇h=[1,1], ∇g=[2x,2y]
+      // 2(x-cx)+λ+μ*2x=0, 2(y-cy)+λ+μ*2y=0
+      // Subtract: 2(x-y-cx+cy)+2μ(x-y)=0 => (x-y)*(1+μ)=(cx-cy)/2... approximation:
+      lambda_=-(xs-cx+ys-cy); // sum stationarity
+      mu_=gActive?Math.max(0,-(2*(xs-cx)+lambda_)/(2*xs)):0;
+    } else {
+      lambda_=-(xs-cx+ys-cy);
+      mu_=0;
+    }
+    const pstar=Math.pow(xs-cx,2)+Math.pow(ys-cy,2);
+    // q* approx for display
+    const qstar=gActive?pstar:pstar; // strong duality for convex
+
+    // Slater: exists x̃ strictly inside circle AND h feasible
+    // On line x+y=b, closest to origin: (b/2,b/2), dist=|b|/√2
+    const slaterDist=Math.abs(b)/Math.sqrt(2);
+    const slaterOk=slaterDist<R*0.98;
+
+    // Draw Slater point if it exists
+    if(slaterOk){
+      const sxp=b/2, syp=b/2;
+      const [slpx,slpy]=toC(sxp,syp);
+      ctx.beginPath(); ctx.arc(slpx,slpy,5,0,Math.PI*2);
+      ctx.fillStyle='rgba(247,162,106,0.8)'; ctx.fill(); ctx.strokeStyle='#0a0a0f'; ctx.lineWidth=1; ctx.stroke();
+      ctx.fillStyle='rgba(247,162,106,0.6)'; ctx.font='9px Syne';
+      ctx.fillText('x̃ (Slater)',slpx+6,slpy-5);
+    }
+
+    // x* dot
+    const [xspx,xspy]=toC(xs,ys);
+    ctx.beginPath(); ctx.arc(xspx,xspy,8,0,Math.PI*2);
+    ctx.fillStyle='#f76a6a'; ctx.fill(); ctx.strokeStyle='#0a0a0f'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='#f76a6a'; ctx.font='12px DM Mono';
+    ctx.fillText('x*',xspx+10,xspy-8);
+
+    xsEl.textContent=`x* = (${xs.toFixed(2)}, ${ys.toFixed(2)})`;
+    psEl.textContent=`p* = ${pstar.toFixed(4)}`;
+    qsEl.textContent=`q* ≈ ${qstar.toFixed(4)}`;
+    gEl.textContent=`Gap ≈ ${Math.abs(pstar-qstar).toFixed(4)}`; gEl.className=Math.abs(pstar-qstar)<0.01?'info-chip chip-green':'info-chip chip-red';
+    slEl.textContent=slaterOk?"Slater's cond ✓ (strictly feasible x̃ exists)":"Slater's cond ✗ (line tangent to or outside circle)";
+    slEl.className=slaterOk?'info-chip chip-green':'info-chip chip-red';
+    sdEl.textContent=slaterOk?'Strong duality ✓':'Strong duality uncertain';
+    sdEl.className=slaterOk?'info-chip chip-green':'info-chip chip-dim';
+    lEl.textContent=`λ* ≈ ${lambda_.toFixed(3)}`;
+    mEl.textContent=`μ* ≈ ${mu_.toFixed(3)} (${mu_>=-0.01?'≥0 ✓':'<0 ✗'})`;
+  }
+  [sCx,sCy,sB,sR].forEach(s=>s.addEventListener('input',draw));
+  window.addEventListener('resize',resize); resize();
+})();
+
+// nav pills
+document.querySelectorAll('.pill').forEach(p=>{
+  p.addEventListener('click',()=>{
+    document.querySelectorAll('.pill').forEach(pp=>pp.classList.remove('active'));
+    p.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
